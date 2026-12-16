@@ -9,14 +9,14 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --navy:#101c30;
-    --navy-2:#1b2c47;
+    --navy:#0b3f8f;
+    --navy-2:#1565c0;
     --paper:#fbfbf9;
     --panel:#ffffff;
     --line:#e2e4e2;
     --ink:#16202e;
     --muted:#5b6472;
-    --gold:#c69b3c;
+    --gold:#8fd0ff;
     --red:#b7202e;
   }
   *{box-sizing:border-box;}
@@ -57,14 +57,14 @@
   }
   .subtitle{
     font-size:16px;
-    color:#c7cedb;
+    color:#dbe8fa;
     margin:0;
     font-family:'Inter',sans-serif;
   }
   .updated-line{
     margin-top:14px;
     font-size:13px;
-    color:#8c98ac;
+    color:#b9d4f5;
     font-family:'Inter',sans-serif;
   }
   .updated-line strong{ color:#e7ebf1; font-weight:600; }
@@ -102,7 +102,7 @@
   }
   .tab.active .tab-count{ color:var(--gold); }
   .tab-count{ color:#98a2ad; margin-left:4px; }
-  .tab.active .tab-count{ color:#b9c2d1; }
+  .tab.active .tab-count{ color:#b9d4f5; }
 
   .filter-row{
     display:flex;
@@ -132,7 +132,7 @@
   }
   .segmented button:last-child{ border-right:none; }
   .segmented button.active{
-    background:var(--ink);
+    background:var(--navy);
     color:#fff;
   }
   .search-wrap{
@@ -202,7 +202,7 @@
     color:var(--ink);
   }
   tbody td.wrap{ white-space:normal; }
-  tbody tr:hover{ background:#f5f6f4; }
+  tbody tr:hover{ background:#eef5fd; }
   td.atleta{ font-weight:600; }
   td.prest{ font-weight:700; font-variant-numeric:tabular-nums; }
   .badge-mp{
@@ -234,6 +234,22 @@
     color:var(--muted);
   }
 
+  .btn-excel{
+    margin-top:14px;
+    appearance:none;
+    border:1px solid var(--gold);
+    background:transparent;
+    color:var(--gold);
+    font-family:'Inter',sans-serif;
+    font-size:13px;
+    font-weight:600;
+    padding:8px 14px;
+    border-radius:8px;
+    cursor:pointer;
+  }
+  .btn-excel:hover{ background:var(--gold); color:var(--navy); }
+  .btn-excel:disabled{ opacity:.6; cursor:default; }
+
   @media (max-width:640px){
     header{ padding:22px 16px 18px; }
     .controls{ padding:16px 16px 0; }
@@ -250,6 +266,7 @@
     <h1>Record Italiani</h1>
     <p class="subtitle">Atletica Leggera Paralimpica — tutte le specialità e le categorie</p>
     <p class="updated-line">Aggiornato al <strong id="updated-date">—</strong></p>
+    <button id="btn-excel" class="btn-excel" type="button" style="display:none">Scarica l'Excel dei record</button>
   </div>
 </header>
 
@@ -300,7 +317,7 @@
   <p>A seguito delle nuove categorie definite dal Regolamento Tecnico WPA 2018-19, dalla stagione agonistica 2018 i record della cat. T/F42 sono stati traslati nella cat. T/F63 (se ottenuti da atleta amputato monolaterale transfemorale); i record della cat. T/F44 sono stati traslati nella cat. T/F64 (se ottenuti da atleta amputato monolaterale transtibiale).</p>
 </footer>
 
-<script src="data.js"></script>
+<script src="excel.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

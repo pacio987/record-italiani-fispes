@@ -1,3 +1,46 @@
+// ---------- origine dei dati ----------
+// I record arrivano dalla scheda Record dell'archivio, tramite l'app Apps Script del pannello.
+// Se l'app non risponde, la pagina usa l'ultima copia salvata in data.js.
+const URL_DATI = 'https://script.google.com/macros/s/AKfycbxVwnzo-EBqHz3-ewydbLcv3H0gSx8UgqMK9Ora1BZufA3v58sn9DY_5AN5Lv0di-BZ8Q/exec?p=record';
+let RECORDS = [], UPDATED = {}, DATI = null;
+
+function daArchivio(dati){
+  const ordine = ['CORSE', 'CONCORSI', 'CORSE_Indoor', 'CONCORSI_Indoor'];
+  const lista = dati.record.slice().sort((a,b) =>
+    (ordine.indexOf(a.foglio) - ordine.indexOf(b.foglio)) || ((+a.riga || 1e6) - (+b.riga || 1e6)));
+  return lista.map((r, i) => {
+    const concorso = r.foglio.indexOf('CONCORSI') === 0;
+    let prest = r.prest || '';
+    if(concorso && /^\d+\.\d+$/.test(prest)) prest = prest.replace('.', ',');
+    const w = r.w || '';
+    return {
+      tipo: concorso ? 'CONCORSI' : 'CORSE',
+      ambiente: /Indoor/.test(r.foglio) ? 'indoor' : 'outdoor',
+      sezione: 'attivo',
+      sex: r.sesso, cat: r.cat, gara: r.gara, atleta: r.atleta, prest,
+      wind: r.mp ? (w ? w + ' (MP)' : 'MP') : w,
+      data: r.data, luogo: r.luogo, societa: r.societa, idx: i,
+    };
+  });
+}
+
+async function caricaDati(){
+  try{
+    if(/^INDIRIZZO_APP/.test(URL_DATI)) throw new Error('indirizzo non impostato');
+    const risposta = await fetch(URL_DATI, { cache: 'no-store' });
+    if(!risposta.ok) throw new Error('HTTP ' + risposta.status);
+    DATI = await risposta.json();
+    RECORDS = daArchivio(DATI);
+    UPDATED = DATI.aggiornato || {};
+  }catch(e){
+    console.warn('Archivio non raggiungibile, uso data.js:', e.message);
+    const testo = await fetch('data.js').then(r => r.text());
+    RECORDS = JSON.parse(testo.match(/const RECORDS\s*=\s*(\[[\s\S]*?\]);/)[1]);
+    UPDATED = JSON.parse(testo.match(/const UPDATED\s*=\s*(\{[\s\S]*?\});/)[1]);
+    DATI = null;
+  }
+}
+
 // ---------- classificazione per l'ordinamento predefinito ----------
 const GARA_ORDER_OUTDOOR = ['100','200','400','800','1500','5000','10000','10KM','1/2MARATONA','MARATONA','4X100','4X400','LUNGO','ALTO','TRIPLO','PESO','DISCO','GIAVELLOTTO','CLAVA'];
 const GARA_ORDER_INDOOR = ['60','200','400','800','1500','LUNGO','ALTO','PESO'];
@@ -16,13 +59,13 @@ function catSortKey(cat){
     num: m ? parseInt(m[2], 10) : 0,
   };
 }
-RECORDS.forEach(r => {
+function preparaOrdinamento(){ RECORDS.forEach(r => {
   r.sexOrder = r.sex === 'F' ? 0 : 1;
   r.garaRank = garaRank(r.gara, r.ambiente);
   const k = catSortKey(r.cat);
   r.catLetter = k.letter;
   r.catNum = k.num;
-});
+}); }
 function defaultCompare(a, b){
   if(a.sexOrder !== b.sexOrder) return a.sexOrder - b.sexOrder;
   if(a.garaRank !== b.garaRank) return a.garaRank - b.garaRank;
@@ -223,4 +266,36 @@ document.querySelectorAll('#records-table thead th').forEach(th => {
   });
 });
 
-render();
+// ---------- download dell'Excel ----------
+function caricaScript(src){
+  return new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
+}
+async function scaricaExcel(){
+  const btn = document.getElementById('btn-excel');
+  if(!DATI){ alert('Il file Excel si può scaricare solo quando la pagina legge i dati dall\'archivio.'); return; }
+  const testo = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Preparo il file…';
+  try{
+    if(!window.ExcelJS) await caricaScript('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js');
+    const modello = await fetch('modello.xlsx').then(r => { if(!r.ok) throw new Error('modello non trovato'); return r.arrayBuffer(); });
+    const esito = await RecordExcel.generaExcel(ExcelJS, modello, DATI);
+    const blob = new Blob([esito.buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = esito.nome;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }catch(e){
+    alert('Non sono riuscito a preparare il file: ' + e.message);
+  }finally{
+    btn.disabled = false; btn.textContent = testo;
+  }
+}
+document.getElementById('btn-excel').addEventListener('click', scaricaExcel);
+
+(async function avvio(){
+  document.getElementById('tbody').innerHTML = '<tr><td colspan="9" style="padding:30px;text-align:center;color:#5b6472">Carico i record…</td></tr>';
+  await caricaDati();
+  preparaOrdinamento();
+  document.getElementById('btn-excel').style.display = DATI ? '' : 'none';
+  render();
+})();
